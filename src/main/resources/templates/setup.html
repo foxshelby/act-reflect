@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('目标')}"></head>
+<body>
+<nav th:replace="~{fragments :: nav('setup')}"></nav>
+
+<main class="wrap">
+    <div th:replace="~{fragments :: flash}"></div>
+
+    <h1>目标</h1>
+    <p class="rule">同一时间最多 1 个主攻 + 1 个副攻。没有基线值的目标只能是草稿。</p>
+
+    <div th:if="${#lists.isEmpty(live)}" class="empty">还没有目标。在下面写一个。</div>
+
+    <article th:each="g : ${live}" class="card" th:classappend="${g.active} ? 'active' : ''">
+        <div class="top">
+            <span class="badge role" th:text="${g.roleLabel}">主攻</span>
+            <span class="badge" th:text="${g.domainLabel}">身体</span>
+            <span class="badge" th:text="${g.statusLabel}">草稿</span>
+        </div>
+        <div class="title" th:text="${g.title}">标题</div>
+        <div class="metric" th:text="${g.metricLabel}">指标</div>
+        <div class="nums">
+            <span th:text="${g.baseline}">—</span><span class="sep">→</span><span th:text="${g.target}">—</span>
+            <span class="sep" th:if="${g.startedOn != null}">·</span>
+            <span th:if="${g.startedOn != null}" th:text="|起始 ${g.startedOn}|"></span>
+            <span class="sep" th:if="${g.dueOn != null}">·</span>
+            <span th:if="${g.dueOn != null}" th:text="|截止 ${g.dueOn}|"></span>
+        </div>
+        <div class="missing" th:if="${!#lists.isEmpty(g.missing)}">
+            还缺：<span th:each="m,it : ${g.missing}"><span th:text="${m}"></span><span th:if="${!it.last}">、</span></span>
+        </div>
+        <div class="actions">
+            <form th:if="${g.draft}" method="post" th:action="@{/setup/goals/{id}/activate(id=${g.id})}">
+                <button class="primary" type="submit">设为进行中</button>
+            </form>
+            <details th:if="${!g.active}">
+                <summary>关闭</summary>
+                <form method="post" th:action="@{/setup/goals/{id}/close(id=${g.id})}">
+                    <input name="reason" required maxlength="200" placeholder="为什么不再推它了">
+                    <button type="submit">确认</button>
+                </form>
+            </details>
+            <form th:if="${!g.active}" method="post" th:action="@{/setup/goals/{id}/delete(id=${g.id})}">
+                <button class="ghost" type="submit">删除</button>
+            </form>
+        </div>
+    </article>
+
+    <h2>新建</h2>
+    <form class="newGoal" method="post" th:action="@{/setup/goals}">
+        <div class="row">
+            <label>域
+                <select name="domain" id="domain">
+                    <option th:each="d : ${domains}" th:value="${d}" th:text="${d.label}"></option>
+                </select>
+            </label>
+            <label>角色
+                <select name="role">
+                    <option th:each="r : ${roles}" th:value="${r}" th:text="${r.label}"></option>
+                </select>
+            </label>
+        </div>
+        <label>标题
+            <input name="title" required maxlength="60" placeholder="一句话：要推到哪">
+        </label>
+        <label>指标
+            <select name="metricKey" id="metricKey">
+                <option th:each="m : ${metrics}"
+                        th:value="${m}"
+                        th:text="|${m.label}（${m.unit}）|"
+                        th:attr="data-domain=${m.domain}"></option>
+            </select>
+        </label>
+        <div class="row">
+            <label>基线值
+                <input name="baseline" inputmode="decimal" placeholder="留空 = 草稿">
+            </label>
+            <label>目标值
+                <input name="target" inputmode="decimal" placeholder="可留空">
+            </label>
+            <label>截止日期
+                <input type="date" name="dueOn">
+            </label>
+        </div>
+        <div>
+            <button class="primary" type="submit">保存</button>
+        </div>
+    </form>
+
+    <section th:if="${!#lists.isEmpty(closed)}">
+        <h2>已关闭</h2>
+        <article th:each="g : ${closed}" class="card closedCard">
+            <div class="top">
+                <span class="badge" th:text="${g.roleLabel}">主攻</span>
+                <span class="badge" th:text="${g.domainLabel}">身体</span>
+            </div>
+            <div class="title" th:text="${g.title}">标题</div>
+            <div class="reason" th:text="${g.closedReason}">关闭原因</div>
+            <div class="actions">
+                <form method="post" th:action="@{/setup/goals/{id}/delete(id=${g.id})}">
+                    <button class="ghost" type="submit">删除</button>
+                </form>
+            </div>
+        </article>
+    </section>
+</main>
+
+<script>
+    (function () {
+        var domain = document.getElementById('domain');
+        var metric = document.getElementById('metricKey');
+        if (!domain || !metric) { return; }
+
+        function apply() {
+            var want = domain.value;
+            var first = null;
+            for (var i = 0; i < metric.options.length; i++) {
+                var opt = metric.options[i];
+                var ok = opt.getAttribute('data-domain') === want;
+                opt.hidden = !ok;
+                opt.disabled = !ok;
+                if (ok && first === null) { first = opt; }
+            }
+            var selected = metric.options[metric.selectedIndex];
+            if (first && (!selected || selected.disabled)) {
+                metric.value = first.value;
+            }
+        }
+
+        domain.addEventListener('change', apply);
+        apply();
+    })();
+</script>
+
+<div th:replace="~{fragments :: foot}"></div>
+</body>
+</html>

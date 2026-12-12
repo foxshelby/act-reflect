@@ -22,3 +22,18 @@
 # virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
 hs_err_pid*
 replay_pid*
+
+# 构建产物
+target/
+
+# IDE
+.idea/
+
+# 本地数据库与备份 —— 个人数据不进版本库
+data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+.shots/

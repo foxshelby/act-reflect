@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('决策')}"></head>
+<body>
+<nav th:replace="~{fragments :: nav('decisions')}"></nav>
+
+<main class="wrap">
+    <div th:replace="~{fragments :: flash}"></div>
+    <div th:replace="~{fragments :: ok}"></div>
+
+    <h1>决策</h1>
+    <p class="rule">买之前记一句理由。回看只问两件事：价格往哪走了、当初的理由还成立吗。</p>
+
+    <div class="stats">
+        <div class="stat" th:each="s : ${page.stats}">
+            <div class="statNum" th:text="${s.count}">0</div>
+            <div class="statLabel" th:text="${s.label}">正确</div>
+            <div class="statGloss" th:text="${s.gloss}">理由兑现了</div>
+        </div>
+    </div>
+    <p class="quiet" style="margin-top:12px" th:if="${page.cards.size() > 0}">只有回看过的记录进这四格；一条记录只看最近一次回看。</p>
+
+    <div th:if="${#lists.isEmpty(page.cards)}" class="empty">还没有记录。第一笔可以是模拟的。</div>
+
+    <article th:each="d : ${page.cards}" class="card">
+        <div class="top">
+            <span class="badge" th:text="${d.sideLabel}">买入</span>
+            <span class="badge" th:text="${d.tagLabel}">业绩</span>
+            <span class="badge role" th:if="${d.reviewed}" th:text="${d.quadrantLabel}">正确</span>
+        </div>
+        <div class="title">
+            <span th:text="${d.code}">600000</span>
+            <span th:text="${d.name}">浦发银行</span>
+        </div>
+        <div class="nums">
+            <span th:text="|入场 ${d.entry}|">入场 9.4</span>
+            <span class="sep" th:if="${d.quantity != null}">·</span>
+            <span th:if="${d.quantity != null}" th:text="${d.quantity}">1000</span>
+            <span class="sep">·</span>
+            <span th:text="${d.createdDay}">12-12</span>
+        </div>
+        <div class="reason" th:text="${d.reason}">理由</div>
+
+        <div class="review" th:if="${d.reviewed}">
+            <div class="metric" th:text="${d.reviewLine}">12-12 回看 · 还成立 · 当前 10.1</div>
+            <div class="reason" th:text="${d.quadrantGloss}">理由兑现了</div>
+            <div class="reason" th:if="${d.latestNote != null}" th:text="|上次备注：${d.latestNote}|">备注</div>
+            <div class="quiet" th:if="${d.reviewCount > 1}" th:text="|共回看 ${d.reviewCount} 次，上面是最近一次|">共回看 2 次</div>
+        </div>
+        <div class="quiet" th:if="${!d.reviewed}">还没回看</div>
+
+        <div class="actions">
+            <details>
+                <summary>回看</summary>
+                <form method="post" th:action="@{/decisions/{id}/reviews(id=${d.id})}" class="stack">
+                    <div class="row">
+                        <label>当前价
+                            <input name="current" inputmode="decimal" required placeholder="现在的价格">
+                        </label>
+                        <label>回看日期
+                            <input type="date" name="reviewedOn">
+                        </label>
+                    </div>
+                    <label>当初的理由还成立吗
+                        <select name="thesisHeld">
+                            <option th:each="h : ${helds}" th:value="${h}" th:text="${h.label}"></option>
+                        </select>
+                    </label>
+                    <label>备注（选填）
+                        <input name="note" maxlength="300" placeholder="一句话">
+                    </label>
+                    <div>
+                        <button class="primary" type="submit">记下这次回看</button>
+                    </div>
+                </form>
+            </details>
+        </div>
+    </article>
+
+    <h2>记一笔</h2>
+    <form class="stack" method="post" th:action="@{/decisions}">
+        <div class="row">
+            <label>代码
+                <input name="code" inputmode="numeric" required maxlength="6" placeholder="6 位数字">
+            </label>
+            <label>名称
+                <input name="name" required maxlength="20" placeholder="标的名称">
+            </label>
+        </div>
+        <div class="row">
+            <label>方向
+                <select name="side">
+                    <option th:each="s : ${sides}" th:value="${s}" th:text="${s.label}"></option>
+                </select>
+            </label>
+            <label>入场价
+                <input name="entry" inputmode="decimal" required placeholder="成交价">
+            </label>
+            <label>数量（选填）
+                <input name="quantity" inputmode="decimal" placeholder="股数">
+            </label>
+        </div>
+        <label>理由
+            <input name="reason" required maxlength="500" placeholder="为什么买/卖——一句就够，写完就不许改">
+        </label>
+        <label>理由类型
+            <select name="thesisTag">
+                <option th:each="t : ${tags}" th:value="${t}" th:text="${t.label}"></option>
+            </select>
+        </label>
+        <div>
+            <button class="primary" type="submit">保存</button>
+        </div>
+    </form>
+</main>
+<div th:replace="~{fragments :: foot}"></div>
+</body>
+</html>

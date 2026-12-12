@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('身体')}"></head>
+<body>
+<nav th:replace="~{fragments :: nav('body')}"></nav>
+
+<main class="wrap">
+    <div th:replace="~{fragments :: flash}"></div>
+    <div th:replace="~{fragments :: ok}"></div>
+
+    <h1>身体</h1>
+    <p class="rule">负荷记单边片重，总重 = 2 × 单边 + 杠铃。录错了就删掉重录——历史不会因为你改口而变。</p>
+
+    <h2>体重 / 腰围</h2>
+    <div class="row">
+        <article class="card" style="flex:1 1 260px">
+            <div class="metric"><span class="dot"></span>体重</div>
+            <div>
+                <span class="big" th:if="${page.weight.has}" th:text="${page.weight.value}">—</span><span class="quiet" th:unless="${page.weight.has}">还没有记录</span>
+                <span class="unit" th:if="${page.weight.has}" th:text="|kg · ${page.weight.day}|"></span>
+            </div>
+            <table class="grid" th:if="${!#lists.isEmpty(page.weight.recent)}" style="margin-top:12px">
+                <tr th:each="r : ${page.weight.recent}">
+                    <td th:text="${r.day}"></td>
+                    <td class="num" th:text="|${r.value} kg|"></td>
+                </tr>
+            </table>
+            <form class="stack" method="post" th:action="@{/body/metrics}" style="margin-top:12px;border:0;padding:0">
+                <input type="hidden" name="kind" value="WEIGHT">
+                <div class="row">
+                    <label>数值 <input name="value" inputmode="decimal" required placeholder="75.4"></label>
+                    <label>日期 <input type="date" name="measuredOn" th:value="${today}"></label>
+                </div>
+                <button type="submit">记一笔</button>
+            </form>
+        </article>
+
+        <article class="card" style="flex:1 1 260px">
+            <div class="metric"><span class="dot warm"></span>腰围</div>
+            <div>
+                <span class="big" th:if="${page.waist.has}" th:text="${page.waist.value}">—</span><span class="quiet" th:unless="${page.waist.has}">还没有记录</span>
+                <span class="unit" th:if="${page.waist.has}" th:text="|cm · ${page.waist.day}|"></span>
+            </div>
+            <table class="grid" th:if="${!#lists.isEmpty(page.waist.recent)}" style="margin-top:12px">
+                <tr th:each="r : ${page.waist.recent}">
+                    <td th:text="${r.day}"></td>
+                    <td class="num" th:text="|${r.value} cm|"></td>
+                </tr>
+            </table>
+            <form class="stack" method="post" th:action="@{/body/metrics}" style="margin-top:12px;border:0;padding:0">
+                <input type="hidden" name="kind" value="WAIST">
+                <div class="row">
+                    <label>数值 <input name="value" inputmode="decimal" required placeholder="92.5"></label>
+                    <label>日期 <input type="date" name="measuredOn" th:value="${today}"></label>
+                </div>
+                <button type="submit">记一笔</button>
+            </form>
+        </article>
+    </div>
+
+    <h2>深蹲 · 最近 4 周</h2>
+    <table class="grid">
+        <thead>
+        <tr><th>那一周</th><th class="num">最高总重</th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="w : ${page.weeks}" th:classappend="${w.has} ? '' : 'dim'">
+            <td th:text="|${w.label} 那周|"></td>
+            <td class="num" th:text="${w.has} ? |${w.top} kg| : '没练'"></td>
+        </tr>
+        </tbody>
+    </table>
+    <div class="note" th:if="${page.stalled}">
+        深蹲连续 4 周最高负荷没有涨。先别继续加片——换个变量：加一次次数、加一组、或者换个变式。
+    </div>
+    <p class="quiet" th:text="|最近 28 天练了 ${page.sessions} 天|"></p>
+
+    <h2>记一次训练</h2>
+    <form class="stack" method="post" th:action="@{/body/workouts}">
+        <div class="row">
+            <label>日期 <input type="date" name="performedOn" th:value="${today}"></label>
+            <label>动作
+                <select name="mainLift">
+                    <option th:each="ex : ${exercises}" th:value="${ex.name()}" th:text="${ex.label}">深蹲</option>
+                </select>
+            </label>
+        </div>
+        <div class="row">
+            <label>单边片重 kg <input name="perSide" inputmode="decimal" placeholder="40，空杆填 0"></label>
+            <label>次数 <input name="reps" inputmode="numeric" placeholder="5，可留空"></label>
+            <label>组数 <input name="sets" inputmode="numeric" placeholder="3，可留空"></label>
+        </div>
+        <div class="metric">同一天练两个动作就记两条。总重按 2 × 单边 + 杠铃现算，不单独存。</div>
+        <label>备注 <input name="note" maxlength="120" placeholder="可留空"></label>
+        <button class="primary" type="submit">保存这次训练</button>
+    </form>
+
+    <h2>最近训练</h2>
+    <div th:if="${#lists.isEmpty(page.workouts)}" class="empty">还没有训练记录。</div>
+    <table class="grid" th:if="${!#lists.isEmpty(page.workouts)}">
+        <thead>
+        <tr><th>日期</th><th>动作</th><th>负荷</th><th class="num">总重</th><th></th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="w : ${page.workouts}">
+            <td th:text="${w.day}"></td>
+            <td th:text="${w.exercise}"></td>
+            <td th:text="${w.detail}"></td>
+            <td class="num" th:text="|${w.top} kg|"></td>
+            <td>
+                <form method="post" th:action="@{/body/workouts/{id}/delete(id=${w.id})}">
+                    <button class="ghost" type="submit">删</button>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+<div th:replace="~{fragments :: foot}"></div>
+</body>
+</html>
